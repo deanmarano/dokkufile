@@ -471,6 +471,39 @@ func TestDokkuReaderGitConfig(t *testing.T) {
 	}
 }
 
+
+func TestDokkuReaderGitBranchEqualToGlobalIsNotAppConfig(t *testing.T) {
+	fake := &FakeRunner{
+		Commands: map[string]FakeResult{
+			fmt.Sprintf("%v", []string{"apps:list"}): {Output: "=====> My Apps\nweb\n"},
+			fmt.Sprintf("%v", []string{"git:report", "web", "--git-source-image"}): {Output: ""},
+			fmt.Sprintf("%v", []string{"git:report", "web"}): {
+				Output: "=====> web\n       Git deploy branch:     trunk\n       Git global deploy branch: trunk\n       Git keep git dir:      false\n",
+			},
+			fmt.Sprintf("%v", []string{"domains:report", "web", "--domains-app-vhosts"}): {Output: ""},
+			fmt.Sprintf("%v", []string{"ports:list", "web"}):            {Output: ""},
+			fmt.Sprintf("%v", []string{"config:export", "web"}):         {Output: ""},
+			fmt.Sprintf("%v", []string{"storage:report", "web"}):        {Output: ""},
+			fmt.Sprintf("%v", []string{"docker-options:report", "web"}): {Output: ""},
+			fmt.Sprintf("%v", []string{"ps:scale", "web"}):              {Output: ""},
+			fmt.Sprintf("%v", []string{"letsencrypt:active", "web"}):    {Output: "", Err: fmt.Errorf("exit status 1")},
+			fmt.Sprintf("%v", []string{"postgres:list"}):                {Output: "", Err: fmt.Errorf("not installed")},
+			fmt.Sprintf("%v", []string{"redis:list"}):                   {Output: "", Err: fmt.Errorf("not installed")},
+			fmt.Sprintf("%v", []string{"mysql:list"}):                   {Output: "", Err: fmt.Errorf("not installed")},
+			fmt.Sprintf("%v", []string{"mariadb:list"}):                 {Output: "", Err: fmt.Errorf("not installed")},
+			fmt.Sprintf("%v", []string{"mongo:list"}):                   {Output: "", Err: fmt.Errorf("not installed")},
+		},
+	}
+	reader := &DokkuReader{Runner: fake}
+	df, err := reader.Read()
+	if err != nil {
+		t.Fatalf("Read() error: %v", err)
+	}
+	if git := df.Apps["web"].Git; git != nil {
+		t.Errorf("Git = %+v, want nil: a branch equal to the global default is not app config", *git)
+	}
+}
+
 func TestDokkuReaderNetworkConfig(t *testing.T) {
 	fake := &FakeRunner{
 		Commands: map[string]FakeResult{

@@ -287,6 +287,13 @@ func (r *DokkuReader) readApp(appName string, ctx *readAppContext) schema.App {
 	// Git config
 	if out, err := r.Runner.Run("git:report", appName); err == nil {
 		branch := parseReportField(out, "Git deploy branch")
+		// A branch equal to the server's global default changes nothing for
+		// this app, and a Dokkufile with no git: section would otherwise
+		// plan a git change that applying never clears (library-installed
+		// apps carry deploy-branch trunk, the global default).
+		if global := parseReportField(out, "Git global deploy branch"); global != "" && branch == global {
+			branch = ""
+		}
 		keepGitDir := parseReportField(out, "Git keep git dir")
 		if branch != "" || keepGitDir == "true" {
 			git := &schema.GitConfig{}
