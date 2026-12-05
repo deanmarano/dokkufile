@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3 - 2026-12-04
+
+### Fixed
+- `plan` no longer reports `git changed` for apps with no deploy branch of their own. `git:report` shows the global deploy branch as the app's, so the reader took it as app config and every app drifted.
+
 ## 0.2.2 - 2026-11-26
 
 ### Fixed
